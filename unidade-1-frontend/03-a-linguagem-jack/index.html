@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -51,7 +51,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/lambdageo.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1669,7 +1669,7 @@
 </tr>
 <tr>
 <td><code>char</code></td>
-<td>um caractere Unicode</td>
+<td>um código do conjunto de caracteres do Hack (os caracteres ASCII de 32 a 126, mais códigos de tecla a partir de 128)</td>
 </tr>
 </tbody>
 </table>
@@ -1681,6 +1681,10 @@
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="k">do</span><span class="w"> </span><span class="n">Output</span><span class="p">.</span><span class="na">printInt</span><span class="p">(</span><span class="n">p2</span><span class="p">.</span><span class="na">getX</span><span class="p">());</span><span class="w">  </span><span class="c1">// imprime o X atualizado, não o original</span>
 </code></pre></div>
 <p>Dois tipos compostos vêm prontos na biblioteca padrão: <code>String</code> (cadeia de caracteres, entre aspas duplas: <code>"Ola mundo"</code>) e <code>Array</code> (estrutura contígua e homogênea, alocada com <code>Array.new(tamanho)</code> e acessada com <code>arr[i]</code>).</p>
+<div class="admonition warning">
+<p class="admonition-title">Sem acentos nas strings</p>
+<p>O conjunto de caracteres do Hack é o ASCII imprimível (do espaço, 32, ao <code>~</code>, 126), mais alguns códigos de tecla a partir de 128 (nova linha, backspace, setas, <code>F1</code> a <code>F12</code>). Não há letras acentuadas. A especificação aceita qualquer caractere Unicode <strong>dentro de uma string no código-fonte</strong>, então <code>"Olá"</code> compila sem erro — mas, no compilador que construímos (capítulo 9), o <code>á</code> vira o código 225, que não existe no conjunto do Hack, e a classe <code>Output</code> o desenha como um quadrado preto, o símbolo que ela usa para todo código que não conhece. É por isso que os exemplos deste livro escrevem <code>"Ola"</code>, sem acento.</p>
+</div>
 <h3 id="escopo-de-classe-field-e-static">Escopo de classe: <code>field</code> e <code>static</code><a class="headerlink" href="#escopo-de-classe-field-e-static" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">class</span> <span class="nc">Point</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="n">field</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w">       </span><span class="c1">// variável de instância: uma cópia por objeto, sempre privada</span>
@@ -1701,7 +1705,7 @@
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="c1">// var int j;  // ERRO: declaração fora do início da subroutine</span>
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="p">}</span>
 </code></pre></div>
-<p>Toda variável não inicializada explicitamente recebe um valor padrão: <code>0</code> para <code>int</code>, <code>false</code> para <code>boolean</code>, <code>null</code> para tipos de classe.</p>
+<p>Só as variáveis locais (<code>var</code>) começam com um valor garantido: o comando <code>function</code> da VM (capítulo 7) as cria zeradas, o que dá <code>0</code> para <code>int</code>, <code>false</code> para <code>boolean</code> e <code>null</code> para tipos de classe. Campos (<code>field</code>) e variáveis de classe (<code>static</code>) <strong>não</strong> têm essa garantia. Um campo fica com o que estiver na memória que <code>Memory.alloc</code> devolveu para o objeto, e o <code>Memory.alloc</code> do sistema operacional Jack não zera o bloco: um bloco reaproveitado depois de um <code>Memory.deAlloc</code> traz os valores do objeto antigo. Uma <code>static</code> fica com o que estiver na RAM quando o programa começa. Por isso, inicialize todo campo no construtor e toda <code>static</code> antes do primeiro uso.</p>
 <h2 id="expressoes-sem-precedencia-de-operadores">Expressões: sem precedência de operadores<a class="headerlink" href="#expressoes-sem-precedencia-de-operadores" title="Permanent link">&para;</a></h2>
 <p>Esta é talvez a decisão de projeto mais marcante de Jack: <strong>não existe precedência entre operadores</strong>. A especificação da linguagem não define nenhuma prioridade (só garante que expressões entre parênteses são avaliadas primeiro) e deixa a ordem a cargo do compilador; o compilador de referência do Nand2Tetris, e o que construímos neste livro, avaliam da esquerda para a direita. Cabe ao programador usar parênteses para expressar a ordem desejada:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">let</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span><span class="w">     </span><span class="c1">// = 20: avaliado como (2 + 3) * 4 — prefira explicitar</span>
@@ -2056,7 +2060,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.share", "content.code.annotate", "content.code.copy", "content.tabs.link", "content.tooltips", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "Mais 1 nesta p\u00e1gina", "search.result.more.other": "Mais # nesta p\u00e1gina", "search.result.none": "Nenhum resultado encontrado", "search.result.one": "1 resultado encontrado", "search.result.other": "# resultados encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
       

@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -51,7 +51,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/lambdageo.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1719,11 +1719,24 @@
 <p>Este livro constrói, no capítulo 5, um analisador sintático <strong>descendente recursivo</strong> — um método <em>preditivo</em>, que decide qual produção aplicar olhando apenas o próximo token (nenhum <em>backtracking</em>). Um parser descendente comum, na ausência de uma gramática bem comportada, pode precisar de tentativa e erro: experimenta uma produção e, se ela falhar mais adiante, recua e tenta outra. Esse recuo (<em>backtracking</em>) é caro e indesejável — e é exatamente o que um analisador <strong>preditivo</strong> evita, ao garantir que o próximo token, sozinho, já determina sem ambiguidade qual produção usar.</p>
 <p>Gramáticas que permitem essa escolha unívoca são chamadas <strong>LL(1)</strong> — a leitura é feita da esquerda para a direita (<em>Left-to-right</em>), construindo a derivação mais à esquerda (<em>Leftmost</em>), com exatamente 1 símbolo de antecipação (<em>lookahead</em>). Formalmente, seja <strong>FIRST(α)</strong> o conjunto de símbolos terminais que podem aparecer no início de alguma cadeia derivada de α:</p>
 <ol>
-<li>se α começa com um terminal, esse terminal está em FIRST(α);</li>
-<li>se α começa com um não-terminal, todos os terminais que iniciam alguma produção desse não-terminal entram em FIRST(α);</li>
-<li>se α pode derivar a cadeia vazia (ε), então ε também está em FIRST(α).</li>
+<li>se α começa com um terminal <code>a</code>, então <code>a</code> está em FIRST(α);</li>
+<li>se α começa com um não-terminal <code>X</code> (ou seja, α = <code>X</code>β), entram em FIRST(α) todos os terminais de FIRST(<code>X</code>), que se calcula aplicando estas mesmas regras ao corpo de cada produção de <code>X</code>; e, se <code>X</code> pode derivar ε, entram também os terminais de FIRST(β), porque nesse caso o primeiro terminal pode vir de β;</li>
+<li>se α inteira pode derivar a cadeia vazia (inclusive quando α é a própria ε), então ε também está em FIRST(α).</li>
 </ol>
-<p>Para um não-terminal com produções alternativas <code>A → α | β</code>, o parser preditivo só funciona se <strong>FIRST(α) e FIRST(β) forem disjuntos</strong>: ao ver o token de lookahead, o parser escolhe α se o token estiver em FIRST(α), ou β se estiver em FIRST(β) — sem qualquer ambiguidade. Essa é a formalização exata do que faremos, de modo informal, nos métodos <code>if</code>/<code>else if</code> dos capítulos 2, 4 e 5: cada <code>case</code> de um <code>switch(lookahead)</code> (ou cada ramo de um <code>if</code>/<code>else if</code>) corresponde a uma produção cujo FIRST contém aquele token:</p>
+<p>Por exemplo, com <code>expr → term plus</code>, <code>term → fact mult</code> e <code>fact → (expr) | id</code> (a gramática de expressões que aparece logo adiante), FIRST(<code>expr</code>) = FIRST(<code>term</code>) = FIRST(<code>fact</code>) = { <code>(</code>, <code>id</code> }: a regra 2 desce de não-terminal em não-terminal até achar um terminal.</p>
+<p>FIRST sozinho não basta quando uma alternativa pode derivar ε, porque aí o parser precisa decidir se usa a alternativa vazia, e para isso precisa saber que tokens podem vir <strong>depois</strong> do não-terminal. Esse é o conjunto <strong>FOLLOW(A)</strong>: os terminais que podem aparecer imediatamente à direita de <code>A</code> em alguma derivação a partir do símbolo inicial. Usamos <code>$</code> para marcar o fim da entrada. Ele se calcula assim:</p>
+<ol>
+<li><code>$</code> está em FOLLOW(S), em que S é o símbolo inicial;</li>
+<li>para cada produção <code>B → αAβ</code>, os terminais de FIRST(β) (sem o ε) entram em FOLLOW(A);</li>
+<li>para cada produção <code>B → αA</code>, ou <code>B → αAβ</code> em que β pode derivar ε, tudo que está em FOLLOW(B) entra em FOLLOW(A).</li>
+</ol>
+<p>Com os dois conjuntos, a condição LL(1) fica completa. Para um não-terminal com produções alternativas <code>A → α | β</code>, o parser preditivo só funciona se:</p>
+<ol>
+<li><strong>FIRST(α) e FIRST(β) forem disjuntos</strong>; e</li>
+<li>se β pode derivar ε, <strong>FIRST(α) e FOLLOW(A) forem disjuntos</strong> (e o mesmo, trocando os papéis, se for α que deriva ε).</li>
+</ol>
+<p>Ao ver o token de lookahead, o parser escolhe α se o token estiver em FIRST(α), β se estiver em FIRST(β), e a alternativa vazia se o token estiver em FOLLOW(A) — sem qualquer ambiguidade. É exatamente o que faz o <code>oper()</code> do tradutor do capítulo 2: em <code>oper → + digit oper | - digit oper | ε</code>, as duas primeiras alternativas começam com <code>+</code> e <code>-</code>, e FOLLOW(<code>oper</code>) = { <code>$</code> }; ao ver qualquer outra coisa, o método escolhe a alternativa vazia e simplesmente retorna.</p>
+<p>Essa é a formalização exata do que faremos, de modo informal, nos métodos dos capítulos 2 e 5: cada <code>case</code> de um <code>switch(lookahead)</code> (ou cada ramo de um <code>if</code>/<code>else if</code>) corresponde a uma produção cujo FIRST contém aquele token:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kt">void</span><span class="w"> </span><span class="nf">inst</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">lookahead</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="no">EXPR</span><span class="p">:</span><span class="w"> </span><span class="n">match</span><span class="p">(</span><span class="n">EXPR</span><span class="p">);</span><span class="w"> </span><span class="n">match</span><span class="p">(</span><span class="sc">';'</span><span class="p">);</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
@@ -1734,7 +1747,7 @@
 <a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">    </span><span class="p">}</span>
 <a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="p">}</span>
 </code></pre></div>
-<p>Gramáticas que precisam satisfazer as duas condições LL(1) — sem recursão à esquerda, com conjuntos FIRST disjuntos entre alternativas — são chamadas <strong>gramáticas LL</strong>, e o método que as reconhece, <strong>análise preditiva</strong>. Duas transformações mecânicas resolvem a maior parte dos casos que violam essas condições:</p>
+<p>Gramáticas que satisfazem essas condições em todos os não-terminais são chamadas <strong>gramáticas LL</strong>, e o método que as reconhece, <strong>análise preditiva</strong>. Uma gramática com recursão à esquerda nunca as satisfaz: em <code>A → Aα | β</code>, tudo que está em FIRST(β) também está em FIRST(<code>Aα</code>), e as duas alternativas colidem. Duas transformações mecânicas resolvem a maior parte dos casos que violam essas condições:</p>
 <p><strong>Eliminação de recursão à esquerda imediata.</strong> Uma gramática tem recursão à esquerda imediata quando existe uma produção <code>A → Aα</code>. Ela pode sempre ser reescrita:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>A → Aα | β        vira        A → βR
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>                               R → αR | ε
@@ -1757,6 +1770,7 @@
 <a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>inst → if expr then inst opt
 <a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>opt  → else inst | ε
 </code></pre></div>
+<p>A fatoração tira o prefixo comum, mas esta gramática em particular <strong>ainda não é LL(1)</strong>. Em <code>opt → else inst | ε</code>, o terminal <code>else</code> está em FIRST(<code>else inst</code>) e também em FOLLOW(<code>opt</code>): em <code>if a then if b then x else y</code>, o <code>else</code> pode pertencer a qualquer um dos dois <code>if</code>. É o problema do <strong><em>else</em> pendente</strong> (<em>dangling else</em>), uma ambiguidade da própria gramática, que nenhuma fatoração remove. Na prática, o parser resolve por convenção: ao ver <code>else</code>, escolhe sempre <code>else inst</code>, o que liga o <code>else</code> ao <code>if</code> mais próximo — a regra de C e Java. Jack não tem esse problema porque exige chaves: em <code>ifStatement</code>, o <code>else</code> só pode vir logo depois do <code>}</code> que fecha o bloco do próprio <code>if</code>, e não há dúvida sobre a qual <code>if</code> ele pertence.</p>
 <p>Essas duas transformações — eliminação de recursão à esquerda e fatoração à esquerda — são exatamente o que torna possível transformar uma gramática em um analisador descendente recursivo direto, um método por não-terminal. É a técnica que aplicaremos, na prática, ao longo dos capítulos 2 e 5.</p>
 <h3 id="traducao-dirigida-por-sintaxe">Tradução dirigida por sintaxe<a class="headerlink" href="#traducao-dirigida-por-sintaxe" title="Permanent link">&para;</a></h3>
 <p>Um analisador preditivo reconhece — mas, sozinho, não <em>traduz</em>. Um <strong>esquema de tradução dirigido por sintaxe</strong> estende a gramática associando uma <strong>ação semântica</strong> a cada produção, escrita entre chaves na posição em que deve ser executada:</p>
@@ -1837,7 +1851,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.share", "content.code.annotate", "content.code.copy", "content.tabs.link", "content.tooltips", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "Mais 1 nesta p\u00e1gina", "search.result.more.other": "Mais # nesta p\u00e1gina", "search.result.none": "Nenhum resultado encontrado", "search.result.one": "1 resultado encontrado", "search.result.other": "# resultados encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
       
