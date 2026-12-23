@@ -517,6 +517,7 @@ if (isArray) {
 **Ler** um elemento de array (dentro de `parseTerm`, quando o identificador é seguido de `[`) é mais simples, porque não há um segundo acesso a `that` em conflito — apenas calcule o endereço, aponte `that` para lá, e empilhe o valor:
 
 ```java
+expectPeek(LBRACKET);
 vmWriter.writePush(kind2Segment(sym.kind()), sym.index());
 parseExpression();
 vmWriter.writeArithmetic(Command.ADD);

@@ -29,7 +29,7 @@ Cada tradutor da cadeia elimina uma abstração específica — e só ela. Ver a
 |---|---|---|---|
 | Jack → VM | Nomes de variáveis, classes, objetos e estruturas de controle | Tabela de símbolos (nome → segmento + índice), `pointer`/`this`/`that` para objetos e arrays, rótulos para `if`/`while` | 7–10 |
 | VM → Assembly | Pilha e segmentos virtuais | Registradores `SP`, `LCL`, `ARG`, `THIS`, `THAT` em `RAM[0..4]`; cada comando VM vira uma sequência fixa de instruções; `call`/`return` montam e desmontam o frame | 11–13 |
-| Assembly → binário | Símbolos e mnemônicos | Duas passagens: rótulos → endereços de ROM, variáveis → endereços de RAM a partir de 16; mnemônicos → bits pelas tabelas do capítulo 11 | 11, 15 |
+| Assembly → binário | Símbolos e mnemônicos | Duas passagens: rótulos → endereços de ROM, variáveis → endereços de RAM a partir de 16; mnemônicos → bits pelas tabelas do capítulo 15 | 11, 15 |
 
 Repare que nenhuma etapa "olha para trás": o VM Translator não sabe que o código veio de Jack, e o Assembler não sabe que o Assembly veio de uma VM. É essa independência que permite testar cada tradutor sozinho, com os arquivos de teste de cada projeto do Nand2Tetris.
 
