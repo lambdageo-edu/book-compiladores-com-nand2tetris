@@ -1,6 +1,6 @@
 # Apêndice C — Especificação do Assembly Hack
 
-Referência compacta, extraída do capítulo 11, para consulta rápida durante o VM Translator (capítulos 12 e 13) e o Assembler (capítulo 15).
+Referência compacta, extraída dos capítulos 11 (a linguagem) e 15 (as tabelas de codificação em bits), para consulta rápida durante o VM Translator (capítulos 12 e 13) e o Assembler (capítulo 15).
 
 ## Formato binário
 

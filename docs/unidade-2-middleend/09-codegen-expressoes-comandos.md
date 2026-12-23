@@ -216,6 +216,8 @@ case STRING:
     break;
 ```
 
+O código empilha `s.charAt(i)`, o código do caractere no texto-fonte. Para os caracteres do conjunto do Hack (o ASCII imprimível) esse código é o mesmo, mas uma letra acentuada vira um código que o Hack não conhece e aparece na tela como um quadrado preto (capítulo 3).
+
 Isso já revela um padrão que vai se repetir: uma construção de alto nível (aqui, uma string literal) muitas vezes não vira um único comando VM, mas uma **sequência** de `push`/`call` que invoca a biblioteca padrão.
 
 ## Operadores binários e unários

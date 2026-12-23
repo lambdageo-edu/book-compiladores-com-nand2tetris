@@ -71,9 +71,9 @@ docs(readme): adiciona exemplos de uso e testes
 | Método | Descrição |
 | --- | --- |
 | `newParser(arquivo)` | Abre o `.asm` e prepara a leitura |
-| `hasMoreInstructions()` | Indica se há instruções pendentes |
+| `hasMoreCommands()` | Indica se há comandos pendentes |
 | `advance()` | Avança para a próxima instrução válida |
-| `instructionType()` | `A_INSTRUCTION`, `C_INSTRUCTION`, `LABEL` |
+| `commandType()` | `A_COMMAND`, `C_COMMAND`, `L_COMMAND` |
 | `symbol()` | Símbolo/valor de uma A-instruction ou label |
 | `dest()`, `comp()`, `jump()` | Partes de uma C-instruction |
 
@@ -87,7 +87,7 @@ class Parser:
         self.lines = [l for l in linhas if l]
         self.index = 0
 
-    def has_more_instructions(self):
+    def has_more_commands(self):
         return self.index < len(self.lines)
 
     def advance(self):
@@ -95,12 +95,12 @@ class Parser:
         self.index += 1
         return line
 
-    def instruction_type(self, line):
+    def command_type(self, line):
         if line.startswith('@'):
-            return 'A_INSTRUCTION'
+            return 'A_COMMAND'
         if line.startswith('(') and line.endswith(')'):
-            return 'LABEL'
-        return 'C_INSTRUCTION'
+            return 'L_COMMAND'
+        return 'C_COMMAND'
 ```
 
 ### 2️⃣ SymbolTable — tabela de símbolos
@@ -154,9 +154,9 @@ def main(input_file):
     # === Primeira passagem: só rótulos ===
     parser = Parser(input_file)
     rom_address = 0
-    while parser.has_more_instructions():
+    while parser.has_more_commands():
         line = parser.advance()
-        if parser.instruction_type(line) == 'LABEL':
+        if parser.command_type(line) == 'L_COMMAND':
             symbols.add_entry(line[1:-1], rom_address)   # NÃO incrementa
         else:
             rom_address += 1
@@ -164,12 +164,12 @@ def main(input_file):
     # === Segunda passagem: gerar binário ===
     parser = Parser(input_file)
     with open(output_file, 'w') as out:
-        while parser.has_more_instructions():
+        while parser.has_more_commands():
             line = parser.advance()
-            tipo = parser.instruction_type(line)
-            if tipo == 'LABEL':
+            tipo = parser.command_type(line)
+            if tipo == 'L_COMMAND':
                 continue                                  # não gera código
-            elif tipo == 'A_INSTRUCTION':
+            elif tipo == 'A_COMMAND':
                 symbol = line[1:]
                 if not symbol.isdigit():
                     symbols.add_variable(symbol)
@@ -243,7 +243,7 @@ Arquivos do **Project 06**, no pacote oficial:
 
 ```
 projects/06/
-├── add/Add.asm            # R0 + R1 → R2 (sem símbolos)
+├── add/Add.asm            # RAM[0] = 2 + 3 (sem símbolos)
 ├── max/Max.asm, MaxL.asm  # máximo entre R0 e R1 (com e sem símbolos)
 ├── rect/Rect.asm, RectL.asm
 └── pong/Pong.asm, PongL.asm
@@ -253,7 +253,7 @@ projects/06/
 > por eles: validam o encoding puro, sem a tabela de símbolos. Só depois passe para as
 > versões simbólicas, que exigem as duas passagens.
 
-**Fluxo:** traduza `.asm` → gere `.hack` → compare com o `.hack` de referência via `diff`
+**Fluxo:** traduza `.asm` → gere `.hack` → gere o `.hack` de referência com o Assembler da pasta `tools/` e compare os dois com `diff`
 (comparação exata) e/ou execute no CPU Emulator.
 
 ---
