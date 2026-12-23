@@ -143,11 +143,27 @@ Este livro constrói, no capítulo 5, um analisador sintático **descendente rec
 
 Gramáticas que permitem essa escolha unívoca são chamadas **LL(1)** — a leitura é feita da esquerda para a direita (*Left-to-right*), construindo a derivação mais à esquerda (*Leftmost*), com exatamente 1 símbolo de antecipação (*lookahead*). Formalmente, seja **FIRST(α)** o conjunto de símbolos terminais que podem aparecer no início de alguma cadeia derivada de α:
 
-1. se α começa com um terminal, esse terminal está em FIRST(α);
-2. se α começa com um não-terminal, todos os terminais que iniciam alguma produção desse não-terminal entram em FIRST(α);
-3. se α pode derivar a cadeia vazia (ε), então ε também está em FIRST(α).
+1. se α começa com um terminal `a`, então `a` está em FIRST(α);
+2. se α começa com um não-terminal `X` (ou seja, α = `X`β), entram em FIRST(α) todos os terminais de FIRST(`X`), que se calcula aplicando estas mesmas regras ao corpo de cada produção de `X`; e, se `X` pode derivar ε, entram também os terminais de FIRST(β), porque nesse caso o primeiro terminal pode vir de β;
+3. se α inteira pode derivar a cadeia vazia (inclusive quando α é a própria ε), então ε também está em FIRST(α).
 
-Para um não-terminal com produções alternativas `A → α | β`, o parser preditivo só funciona se **FIRST(α) e FIRST(β) forem disjuntos**: ao ver o token de lookahead, o parser escolhe α se o token estiver em FIRST(α), ou β se estiver em FIRST(β) — sem qualquer ambiguidade. Essa é a formalização exata do que faremos, de modo informal, nos métodos `if`/`else if` dos capítulos 2, 4 e 5: cada `case` de um `switch(lookahead)` (ou cada ramo de um `if`/`else if`) corresponde a uma produção cujo FIRST contém aquele token:
+Por exemplo, com `expr → term plus`, `term → fact mult` e `fact → (expr) | id` (a gramática de expressões que aparece logo adiante), FIRST(`expr`) = FIRST(`term`) = FIRST(`fact`) = { `(`, `id` }: a regra 2 desce de não-terminal em não-terminal até achar um terminal.
+
+FIRST sozinho não basta quando uma alternativa pode derivar ε, porque aí o parser precisa decidir se usa a alternativa vazia, e para isso precisa saber que tokens podem vir **depois** do não-terminal. Esse é o conjunto **FOLLOW(A)**: os terminais que podem aparecer imediatamente à direita de `A` em alguma derivação a partir do símbolo inicial. Usamos `$` para marcar o fim da entrada. Ele se calcula assim:
+
+1. `$` está em FOLLOW(S), em que S é o símbolo inicial;
+2. para cada produção `B → αAβ`, os terminais de FIRST(β) (sem o ε) entram em FOLLOW(A);
+3. para cada produção `B → αA`, ou `B → αAβ` em que β pode derivar ε, tudo que está em FOLLOW(B) entra em FOLLOW(A).
+
+Com os dois conjuntos, a condição LL(1) fica completa. Para um não-terminal com produções alternativas `A → α | β`, o parser preditivo só funciona se:
+
+1. **FIRST(α) e FIRST(β) forem disjuntos**; e
+2. se β pode derivar ε, **FIRST(α) e FOLLOW(A) forem disjuntos** (e o mesmo, trocando os papéis, se for α que deriva ε).
+
+Ao ver o token de lookahead, o parser escolhe α se o token estiver em FIRST(α), β se estiver em FIRST(β), e a alternativa vazia se o token estiver em FOLLOW(A) — sem qualquer ambiguidade. É exatamente o que faz o `oper()` do tradutor do capítulo 2: em `oper → + digit oper | - digit oper | ε`, as duas primeiras alternativas começam com `+` e `-`, e FOLLOW(`oper`) = { `$` }; ao ver qualquer outra coisa, o método escolhe a alternativa vazia e simplesmente retorna.
+
+Essa é a formalização exata do que faremos, de modo informal, nos métodos dos capítulos 2 e 5: cada `case` de um `switch(lookahead)` (ou cada ramo de um `if`/`else if`) corresponde a uma produção cujo FIRST contém aquele token:
+
 
 ```c
 void inst() {
@@ -161,7 +177,7 @@ void inst() {
 }
 ```
 
-Gramáticas que precisam satisfazer as duas condições LL(1) — sem recursão à esquerda, com conjuntos FIRST disjuntos entre alternativas — são chamadas **gramáticas LL**, e o método que as reconhece, **análise preditiva**. Duas transformações mecânicas resolvem a maior parte dos casos que violam essas condições:
+Gramáticas que satisfazem essas condições em todos os não-terminais são chamadas **gramáticas LL**, e o método que as reconhece, **análise preditiva**. Uma gramática com recursão à esquerda nunca as satisfaz: em `A → Aα | β`, tudo que está em FIRST(β) também está em FIRST(`Aα`), e as duas alternativas colidem. Duas transformações mecânicas resolvem a maior parte dos casos que violam essas condições:
 
 **Eliminação de recursão à esquerda imediata.** Uma gramática tem recursão à esquerda imediata quando existe uma produção `A → Aα`. Ela pode sempre ser reescrita:
 
@@ -197,6 +213,8 @@ A → αβ1 | αβ2        vira        A → αR
 inst → if expr then inst opt
 opt  → else inst | ε
 ```
+
+A fatoração tira o prefixo comum, mas esta gramática em particular **ainda não é LL(1)**. Em `opt → else inst | ε`, o terminal `else` está em FIRST(`else inst`) e também em FOLLOW(`opt`): em `if a then if b then x else y`, o `else` pode pertencer a qualquer um dos dois `if`. É o problema do ***else* pendente** (*dangling else*), uma ambiguidade da própria gramática, que nenhuma fatoração remove. Na prática, o parser resolve por convenção: ao ver `else`, escolhe sempre `else inst`, o que liga o `else` ao `if` mais próximo — a regra de C e Java. Jack não tem esse problema porque exige chaves: em `ifStatement`, o `else` só pode vir logo depois do `}` que fecha o bloco do próprio `if`, e não há dúvida sobre a qual `if` ele pertence.
 
 Essas duas transformações — eliminação de recursão à esquerda e fatoração à esquerda — são exatamente o que torna possível transformar uma gramática em um analisador descendente recursivo direto, um método por não-terminal. É a técnica que aplicaremos, na prática, ao longo dos capítulos 2 e 5.
 

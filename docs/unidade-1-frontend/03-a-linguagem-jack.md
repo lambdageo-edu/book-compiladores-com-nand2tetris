@@ -54,7 +54,7 @@ Jack é **estaticamente tipada**: toda variável é declarada com um tipo que n�
 |---|---|
 | `int` | inteiro de 16 bits, complemento de dois (-32768 a 32767) |
 | `boolean` | `true` ou `false` (internamente, `true = -1`, `false = 0`) |
-| `char` | um caractere Unicode |
+| `char` | um código do conjunto de caracteres do Hack (os caracteres ASCII de 32 a 126, mais códigos de tecla a partir de 128) |
 
 Toda classe declarada pelo programador também é, automaticamente, um novo tipo — variáveis desse tipo armazenam **referências** (endereços no heap), não cópias. Isso significa que atribuir uma variável de classe a outra faz as duas apontarem para o **mesmo objeto**:
 
@@ -67,6 +67,9 @@ do Output.printInt(p2.getX());  // imprime o X atualizado, não o original
 ```
 
 Dois tipos compostos vêm prontos na biblioteca padrão: `String` (cadeia de caracteres, entre aspas duplas: `"Ola mundo"`) e `Array` (estrutura contígua e homogênea, alocada com `Array.new(tamanho)` e acessada com `arr[i]`).
+
+!!! warning "Sem acentos nas strings"
+    O conjunto de caracteres do Hack é o ASCII imprimível (do espaço, 32, ao `~`, 126), mais alguns códigos de tecla a partir de 128 (nova linha, backspace, setas, `F1` a `F12`). Não há letras acentuadas. A especificação aceita qualquer caractere Unicode **dentro de uma string no código-fonte**, então `"Olá"` compila sem erro — mas, no compilador que construímos (capítulo 9), o `á` vira o código 225, que não existe no conjunto do Hack, e a classe `Output` o desenha como um quadrado preto, o símbolo que ela usa para todo código que não conhece. É por isso que os exemplos deste livro escrevem `"Ola"`, sem acento.
 
 ### Escopo de classe: `field` e `static`
 
@@ -95,7 +98,7 @@ function void main() {
 }
 ```
 
-Toda variável não inicializada explicitamente recebe um valor padrão: `0` para `int`, `false` para `boolean`, `null` para tipos de classe.
+Só as variáveis locais (`var`) começam com um valor garantido: o comando `function` da VM (capítulo 7) as cria zeradas, o que dá `0` para `int`, `false` para `boolean` e `null` para tipos de classe. Campos (`field`) e variáveis de classe (`static`) **não** têm essa garantia. Um campo fica com o que estiver na memória que `Memory.alloc` devolveu para o objeto, e o `Memory.alloc` do sistema operacional Jack não zera o bloco: um bloco reaproveitado depois de um `Memory.deAlloc` traz os valores do objeto antigo. Uma `static` fica com o que estiver na RAM quando o programa começa. Por isso, inicialize todo campo no construtor e toda `static` antes do primeiro uso.
 
 ## Expressões: sem precedência de operadores
 
